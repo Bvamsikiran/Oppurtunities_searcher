@@ -13,6 +13,8 @@ export interface MatchingOutput {
   category: string;
   deadline: string;
   priority: 'High' | 'Medium' | 'Low';
+  provider?: string;
+  type?: string;
   
   // AI generated fields
   match_score: number;
@@ -26,6 +28,24 @@ export interface MatchingOutput {
   time_estimate: string;
   action_items: string[];
   hybrid_score: number;
+  
+  // Risk-Reward and Fallback fields
+  risk_reward_score?: number;
+  effort_level?: 'low' | 'medium' | 'high';
+  reward_types?: string[];
+  stipend_amount?: string;
+  why_low_risk?: string;
+  why_high_reward?: string;
+  fallback_guidance?: {
+    key_takeaway: string;
+    worst_case_learning: string;
+    ten_minute_plan: string[];
+  };
+  endorsements?: {
+    author: string;
+    comment: string;
+    verified_badge: boolean;
+  }[];
 }
 
 export interface AnalysisResponse {
