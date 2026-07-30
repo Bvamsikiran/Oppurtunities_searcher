@@ -1,0 +1,122 @@
+[
+  {
+    "id": "opp-101",
+    "title": "Software Engineering Intern - Summer 2027",
+    "organization": "Cloudflare",
+    "category": "Internship",
+    "deadline": "2026-10-15",
+    "priority": "High",
+    "requirements": "Pursuing a BS/MS in Computer Science. Experience with Go, Rust, or C++. Strong understanding of networking protocols.",
+    "documents_needed": "Resume, Transcript",
+    "source": "GitHub Internships Repo",
+    "url": "https://careers.cloudflare.com/"
+  },
+  {
+    "id": "opp-102",
+    "title": "React Native Developer Intern",
+    "organization": "Discord",
+    "category": "Internship",
+    "deadline": "2026-11-01",
+    "priority": "Medium",
+    "requirements": "Experience building mobile apps. Proficiency in React, React Native, and TypeScript.",
+    "documents_needed": "Resume, App Store Link (Optional)",
+    "source": "GitHub Internships Repo",
+    "url": "https://discord.com/careers"
+  },
+  {
+    "id": "opp-103",
+    "title": "AI/ML Research Fellowship",
+    "organization": "OpenAI",
+    "category": "Fellowship",
+    "deadline": "2026-12-01",
+    "priority": "High",
+    "requirements": "Exceptional mathematical maturity. Experience training large neural networks. PhD preferred but outstanding undergrads accepted.",
+    "documents_needed": "Resume, Publication Record, GitHub Profile",
+    "source": "University Fellowship Board",
+    "url": "https://openai.com/careers"
+  },
+  {
+    "id": "opp-104",
+    "title": "Global Hackathon - Build for Social Good",
+    "organization": "MLH",
+    "category": "Hackathon",
+    "deadline": "2026-08-30",
+    "priority": "Medium",
+    "requirements": "Open to all university students. Must build an application addressing a UN Sustainable Development Goal.",
+    "documents_needed": "Devpost Profile, Registration Form",
+    "source": "MLH",
+    "url": "https://mlh.io/"
+  },
+  {
+    "id": "opp-105",
+    "title": "YC Winter 2027 Batch",
+    "organization": "Y Combinator",
+    "category": "Startup Funding",
+    "deadline": "2026-09-15",
+    "priority": "High",
+    "requirements": "A technical co-founder. An MVP or strong prototype. Target market size >$1B.",
+    "documents_needed": "Founders Video, Pitch Deck",
+    "source": "Y Combinator RSS",
+    "url": "https://www.ycombinator.com/apply"
+  },
+  {
+    "id": "opp-106",
+    "title": "Frontend Engineering Intern",
+    "organization": "Vercel",
+    "category": "Internship",
+    "deadline": "2026-10-30",
+    "priority": "Medium",
+    "requirements": "Strong knowledge of Next.js, React, and web performance metrics. Eye for design.",
+    "documents_needed": "Resume, Portfolio Website",
+    "source": "GitHub Internships Repo",
+    "url": "https://vercel.com/careers"
+  },
+  {
+    "id": "opp-107",
+    "title": "DevOps Intern",
+    "organization": "HashiCorp",
+    "category": "Internship",
+    "deadline": "2026-11-15",
+    "priority": "Medium",
+    "requirements": "Familiarity with Linux, CI/CD, and basic cloud infrastructure (AWS/GCP). Terraform experience is a plus.",
+    "documents_needed": "Resume, GitHub Profile",
+    "source": "Company Career Page",
+    "url": "https://www.hashicorp.com/jobs"
+  },
+  {
+    "id": "opp-108",
+    "title": "Women in Tech Scholarship",
+    "organization": "Google",
+    "category": "Grant",
+    "deadline": "2026-09-01",
+    "priority": "High",
+    "requirements": "Identify as a woman. Enrolled as an undergraduate in computer science or related field. Demonstrated leadership.",
+    "documents_needed": "Resume, 2 Essays, Transcript",
+    "source": "Public Scholarship API",
+    "url": "https://buildyourfuture.withgoogle.com/scholarships"
+  },
+  {
+    "id": "opp-109",
+    "title": "Open Source Maintainer Grant",
+    "organization": "GitHub",
+    "category": "Grant",
+    "deadline": "2026-12-31",
+    "priority": "Medium",
+    "requirements": "Maintainer of an active open source project with at least 500 stars. Demonstrated need for financial support.",
+    "documents_needed": "GitHub Sponsor Profile, Project Link",
+    "source": "GitHub Blog",
+    "url": "https://github.com/sponsors"
+  },
+  {
+    "id": "opp-110",
+    "title": "Data Science Co-op",
+    "organization": "Spotify",
+    "category": "Internship",
+    "deadline": "2026-10-05",
+    "priority": "High",
+    "requirements": "Experience with SQL, Python, and data visualization tools (Tableau/Looker). A passion for music and audio.",
+    "documents_needed": "Resume, Data Project Portfolio",
+    "source": "Company Career Page",
+    "url": "https://www.lifeatspotify.com/"
+  }
+]
