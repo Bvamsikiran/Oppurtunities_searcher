@@ -60,7 +60,7 @@ export default function OpportunityDetailsPage({ params }: { params: Promise<{ i
           
           <div className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 text-center min-w-[150px]">
             <p className="text-sm font-medium text-slate-500 mb-1">Match Score</p>
-            <p className="text-4xl font-black text-green-500">{opp.matchScore ?? opp.match_score}%</p>
+            <p className="text-4xl font-black text-green-500">{opp.match_score}%</p>
           </div>
         </div>
 

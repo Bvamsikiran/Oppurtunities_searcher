@@ -15,6 +15,10 @@ export interface MatchingOutput {
   priority: 'High' | 'Medium' | 'Low';
   provider?: string;
   type?: string;
+  source?: string;
+  url?: string;
+  location?: string;
+  description?: string;
   
   // AI generated fields
   match_score: number;
@@ -67,7 +71,7 @@ export interface RoadmapResponse {
 
 import { createClient } from '@/utils/supabase/client'
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function getAuthHeader() {
   const supabase = createClient()

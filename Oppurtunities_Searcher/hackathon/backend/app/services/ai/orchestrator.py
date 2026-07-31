@@ -75,10 +75,43 @@ async def run_discovery_pipeline(user_input: str):
             return score
             
         raw_opportunities.sort(key=heuristic_score, reverse=True)
-        top_raw_opportunities = raw_opportunities[:25]
+        top_raw_opportunities = raw_opportunities[:12]
         
         yield make_event("progress", "AI evaluating opportunities")
-        unified_output = await generate_unified_analysis(user_input, top_raw_opportunities)
+        try:
+            unified_output = await asyncio.wait_for(
+                generate_unified_analysis(user_input, top_raw_opportunities),
+                timeout=75.0
+            )
+        except asyncio.TimeoutError:
+            logger.error("Unified analysis timed out after 75s — falling back to heuristic.")
+            unified_output = None
+        
+        if not unified_output:
+            # Build a minimal heuristic fallback so the pipeline can complete
+            analyzed_opps = []
+            for opp in top_raw_opportunities:
+                analyzed_opps.append({
+                    "opportunity_id": str(opp.get("id")),
+                    "match_score": 60,
+                    "confidence": 55,
+                    "probability": "Medium",
+                    "difficulty": "Medium",
+                    "reason": "This opportunity aligns with your stated profile. Review requirements carefully.",
+                    "advantages": ["Matches your primary interest area"],
+                    "missing_skills": ["Verify full eligibility criteria"],
+                    "action_items": ["Apply directly via the link", "Review requirements", "Prepare documents"]
+                })
+            unified_output = {
+                "profile": {
+                    "summary": "Motivated engineering student from VNR VJIET.",
+                    "strengths": ["Eager learner", "Technical background"],
+                    "weaknesses": ["Profile analysis timed out — try a more concise profile description"],
+                    "recommended_domains": ["Software Engineering"],
+                    "profile_score": 60
+                },
+                "analyzed_opportunities": analyzed_opps
+            }
         logger.info("Unified Agent completed")
         
         profile = unified_output.get("profile", {})
@@ -95,15 +128,25 @@ async def run_discovery_pipeline(user_input: str):
         combined_matches.sort(key=lambda x: x.get("hybrid_score", 0), reverse=True)
         top_matches = combined_matches[:8]
         
-        yield make_event("progress", "Generating personalized insights")
-        insights = await generate_insights(profile, top_matches)
-        logger.info("Insights Agent completed")
+        yield make_event("progress", "Running advanced AI analysis (Insights, Risk, Fallback)...")
         
-        yield make_event("progress", "Scoring risk & reward...")
-        risk_reward_results = await generate_risk_reward_analysis(user_input, top_matches)
+        # Run all secondary AI tasks in parallel to save time
+        insights_task = asyncio.create_task(generate_insights(profile, top_matches))
+        risk_reward_task = asyncio.create_task(generate_risk_reward_analysis(user_input, top_matches))
+        fallback_task = asyncio.create_task(generate_fallback_guidance(user_input, top_matches))
         
-        yield make_event("progress", "Generating fallback plans...")
-        fallback_results = await generate_fallback_guidance(user_input, top_matches)
+        results = await asyncio.gather(
+            insights_task, risk_reward_task, fallback_task,
+            return_exceptions=True
+        )
+        
+        insights = results[0] if not isinstance(results[0], Exception) else []
+        risk_reward_results = results[1] if not isinstance(results[1], Exception) else {}
+        fallback_results = results[2] if not isinstance(results[2], Exception) else {}
+        
+        if isinstance(results[0], Exception): logger.error(f"Insights error: {results[0]}")
+        if isinstance(results[1], Exception): logger.error(f"Risk error: {results[1]}")
+        if isinstance(results[2], Exception): logger.error(f"Fallback error: {results[2]}")
         
         # Merge results back into top_matches
         for opp in top_matches:

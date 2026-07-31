@@ -11,12 +11,15 @@ from openai import OpenAI
 logger = logging.getLogger(__name__)
 
 FEATHERLESS_API_KEY = os.environ.get("FEATHERLESS_API_KEY", "")
-FEATHERLESS_MODEL = os.environ.get("FEATHERLESS_MODEL", "Qwen/Qwen2.5-72B-Instruct")
+# Use a fast 7B model — 72B is too slow for real-time use
+FEATHERLESS_MODEL = os.environ.get("FEATHERLESS_MODEL", "Qwen/Qwen2.5-7B-Instruct")
 
 def _get_client() -> OpenAI:
+    import httpx
     return OpenAI(
         base_url="https://api.featherless.ai/v1",
         api_key=FEATHERLESS_API_KEY,
+        timeout=25.0,  # hard 25-second timeout per request
     )
 
 
@@ -49,7 +52,17 @@ def featherless_json(system_prompt: str, user_prompt: str) -> str:
         temperature=0.2,
         response_format={"type": "json_object"},
     )
-    return response.choices[0].message.content
+    content = response.choices[0].message.content
+    if content:
+        content = content.strip()
+        if content.startswith("```json"):
+            content = content[7:]
+        elif content.startswith("```"):
+            content = content[3:]
+        if content.endswith("```"):
+            content = content[:-3]
+        content = content.strip()
+    return content
 
 
 async def featherless_json_async(system_prompt: str, user_prompt: str) -> str:

@@ -1,51 +1,53 @@
 import json
 import logging
 from app.services.ai.featherless_client import featherless_json_async
-from app.services.ai.gemini_client import generate_json_response_async
-from app.models.ai_models import InsightsOutput
 
 logger = logging.getLogger(__name__)
 
+INSIGHTS_SYSTEM_PROMPT = """You are a senior student mentor at VNR VJIET giving career advice to a junior.
+Generate exactly 5 sharp, data-driven insights. Each must:
+- Reference a specific opportunity name, score, or skill from the data
+- Highlight low-effort/high-reward angle, stipend/prize, or remote eligibility where present
+- Be max 2 sentences
+- Sound like advice from a peer who got selected, not generic career advice
+Return JSON: {"insights": ["...", "...", "...", "...", "..."]}"""
+
 async def generate_insights(user_profile: dict, top_matches: list) -> list:
-    system_prompt = """You are a data-driven career AI for VNR VJIET engineering students in Hyderabad, India.
-Generate EXACTLY 5-7 high-impact, personalized insights based ONLY on the provided data.
+    # Trim matches to reduce token count
+    slim_matches = []
+    for m in top_matches[:6]:
+        slim_matches.append({
+            "title": m.get("title"),
+            "organization": m.get("organization"),
+            "match_score": m.get("match_score"),
+            "probability": m.get("probability"),
+            "difficulty": m.get("difficulty"),
+            "reason": m.get("reason", "")[:150]
+        })
 
-RULES:
-1. Every insight MUST reference specific data points: opportunity names, deadlines, skills, or scores.
-2. No generic motivation. Be specific and actionable.
-3. Each insight: 2 sentences max.
-4. Return JSON: {"insights": ["...", "...", ...]}"""
+    user_prompt = f"""Profile: {json.dumps(user_profile, indent=2)}
 
-    user_prompt = f"""User Profile:
-{json.dumps(user_profile, indent=2)}
+Top matches: {json.dumps(slim_matches, indent=2)}
 
-Top Matched Opportunities:
-{json.dumps(top_matches, indent=2)}
+Give 5 personalised peer-mentor insights."""
 
-Generate 5-7 personalized insights."""
+    try:
+        result_text = await featherless_json_async(INSIGHTS_SYSTEM_PROMPT, user_prompt)
+        parsed = json.loads(result_text)
+        return parsed.get("insights", _fallback_insights(top_matches))
+    except Exception as e:
+        logger.error(f"Insights generation failed: {e}")
+        return _fallback_insights(top_matches)
 
-    for attempt in range(3):
-        try:
-            result_text = await featherless_json_async(system_prompt, user_prompt)
-            parsed = json.loads(result_text)
-            InsightsOutput(**parsed)
-            return parsed["insights"]
-        except Exception as e:
-            logger.warning(f"Featherless insights attempt {attempt+1} failed: {e}. Trying Gemini...")
-            try:
-                prompt = f"{system_prompt}\n\n{user_prompt}"
-                result_text = await generate_json_response_async(prompt, InsightsOutput)
-                parsed = json.loads(result_text)
-                InsightsOutput(**parsed)
-                return parsed["insights"]
-            except Exception as e2:
-                logger.error(f"Gemini insights attempt {attempt+1} failed: {e2}")
-                if attempt == 2:
-                    titles = [m.get('title', 'opportunity') for m in top_matches[:3]]
-                    return [
-                        f"Your profile shows strong alignment with {titles[0] if titles else 'the top opportunities'}.",
-                        f"You have {len(top_matches)} opportunities matched to your profile — prioritize by deadline.",
-                        f"Focus on the highest match-score opportunities first to maximize your acceptance chances.",
-                        "Polish your resume with measurable impact metrics before applying.",
-                        "Start with the lowest-effort, highest-reward opportunities to build momentum."
-                    ]
+
+def _fallback_insights(top_matches: list) -> list:
+    titles = [m.get("title", "an opportunity") for m in top_matches[:5]]
+    high_prob = [m for m in top_matches if m.get("probability") == "High"]
+    easy = [m for m in top_matches if m.get("difficulty") == "Easy"]
+    return [
+        f"You have {len(top_matches)} matched opportunities — apply to the top 3 this week to maximise your chances before deadlines close.",
+        f"'{titles[0]}' is your strongest match — start here as it aligns directly with your stated skills.",
+        f"{len(high_prob)} of your matches have High selection probability — these are your best bets for a quick win.",
+        f"'{easy[0].get('title', titles[-1])}' has low difficulty — a fast application here builds confidence and your track record." if easy else f"Focus on remote opportunities first — they have no attendance cost and can be done alongside college.",
+        "Add measurable impact metrics to your resume (e.g., 'built X, used by Y users') before applying — it dramatically improves shortlisting rates."
+    ]

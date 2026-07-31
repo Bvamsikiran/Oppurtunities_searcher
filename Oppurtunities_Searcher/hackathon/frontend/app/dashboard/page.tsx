@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { DashboardHero } from '@/components/dashboard/DashboardHero'
 import { OpportunityCard } from '@/components/dashboard/OpportunityCard'
 import { InsightsPanel } from '@/components/dashboard/InsightsPanel'
@@ -20,6 +20,7 @@ export default function DashboardPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [logs, setLogs] = useState<{status: string, timestamp: number}[]>([])
   const [finalData, setFinalData] = useState<AnalysisResponse | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
   // Restore state from cache if navigating back from a details page
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function DashboardPage() {
     setLogs([])
     setErrorMsg('')
     setFinalData(null)
+    abortRef.current = new AbortController()
     
     try {
       await streamAiDiscovery(userProfile, (type, message, data) => {
@@ -50,9 +52,15 @@ export default function DashboardPage() {
         }
       })
     } catch (err: any) {
+      if (err.name === 'AbortError') return // user cancelled
       setErrorMsg(err.message || "Failed to connect to Discovery Service")
       setAppState('error')
     }
+  }
+
+  const handleCancel = () => {
+    abortRef.current?.abort()
+    setAppState('input')
   }
 
   if (appState === 'input') {
@@ -68,7 +76,8 @@ export default function DashboardPage() {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 p-4 md:p-8 flex items-center justify-center">
         <LiveProgress 
           currentStatus={logs[logs.length - 1]?.status || 'Initializing...'} 
-          logs={logs} 
+          logs={logs}
+          onCancel={handleCancel}
         />
       </div>
     )
