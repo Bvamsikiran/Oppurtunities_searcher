@@ -189,3 +189,63 @@ class GitHubProvider(BaseProvider):
             "skills": raw.get("language") and [raw.get("language")] or [],
             "tags": raw.get("topics", [])
         }
+
+
+class UnstopProvider(BaseProvider):
+    """Fetches hackathons/competitions from Unstop."""
+    def __init__(self):
+        super().__init__("Unstop")
+
+    async def _fetch_impl(self) -> List[Dict[str, Any]]:
+        async with httpx.AsyncClient(timeout=9.0) as client:
+            resp = await client.get(
+                "https://unstop.com/api/public/opportunity/search-result",
+                params={"opportunity": "hackathon,competition,internship", "per_page": 20, "page": 1},
+                headers={"Accept": "application/json", "User-Agent": "Mozilla/5.0"}
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return data.get("data", {}).get("data", [])
+
+    def _normalize(self, raw: Any) -> Dict[str, Any]:
+        return {
+            "id": str(raw.get("id", "")),
+            "title": raw.get("title", "Unknown"),
+            "organization": raw.get("organisation_name", "Unstop"),
+            "description": str(raw.get("short_description", ""))[:300],
+            "location": "Remote" if raw.get("is_online") else "India",
+            "type": raw.get("type", "Competition"),
+            "deadline": raw.get("end_date", raw.get("deadLine", "2027-12-31")),
+            "url": f"https://unstop.com/{raw.get('public_url', '')}",
+            "source": "Unstop",
+            "skills": [],
+            "tags": ["engineering", "student", raw.get("type", "competition")]
+        }
+
+
+class HackerEarthProvider(BaseProvider):
+    """Fetches coding challenges from HackerEarth via RSS."""
+    def __init__(self):
+        super().__init__("HackerEarth")
+
+    async def _fetch_impl(self) -> List[Dict[str, Any]]:
+        def fetch_sync():
+            return feedparser.parse("https://www.hackerearth.com/challenges/feeds/")
+        loop = asyncio.get_event_loop()
+        feed = await loop.run_in_executor(None, fetch_sync)
+        return feed.entries
+
+    def _normalize(self, raw: Any) -> Dict[str, Any]:
+        return {
+            "id": str(raw.get("id", raw.get("link", ""))),
+            "title": raw.get("title", "Unknown"),
+            "organization": "HackerEarth",
+            "description": str(raw.get("summary", ""))[:300],
+            "location": "Remote",
+            "type": "Hackathon/Challenge",
+            "deadline": "2027-12-31",
+            "url": raw.get("link", ""),
+            "source": "HackerEarth",
+            "skills": [],
+            "tags": ["hackathon", "coding", "engineering"]
+        }
