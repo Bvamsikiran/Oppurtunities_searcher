@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { DashboardHero } from '@/components/dashboard/DashboardHero'
 import { OpportunityCard } from '@/components/dashboard/OpportunityCard'
 import { InsightsPanel } from '@/components/dashboard/InsightsPanel'
@@ -9,14 +9,26 @@ import { ProfileInput } from '@/components/dashboard/ProfileInput'
 import { Button } from '@/components/ui/button'
 import { AlertCircleIcon, PlusIcon } from 'lucide-react'
 import { streamAiDiscovery, AnalysisResponse } from '@/services/api'
+import { useQueryClient } from '@tanstack/react-query'
+import { ChatBot } from '@/components/ChatBot'
 
 type DashboardState = 'input' | 'discovering' | 'results' | 'error'
 
 export default function DashboardPage() {
+  const queryClient = useQueryClient()
   const [appState, setAppState] = useState<DashboardState>('input')
   const [errorMsg, setErrorMsg] = useState('')
   const [logs, setLogs] = useState<{status: string, timestamp: number}[]>([])
   const [finalData, setFinalData] = useState<AnalysisResponse | null>(null)
+
+  // Restore state from cache if navigating back from a details page
+  useEffect(() => {
+    const cachedData = queryClient.getQueryData<AnalysisResponse>(['ai-analysis'])
+    if (cachedData && appState === 'input') {
+      setFinalData(cachedData)
+      setAppState('results')
+    }
+  }, [queryClient, appState])
 
   const handleStartDiscovery = async (userProfile: string) => {
     setAppState('discovering')
@@ -30,6 +42,7 @@ export default function DashboardPage() {
           setLogs(prev => [...prev, { status: message, timestamp: Date.now() }])
         } else if (type === 'complete') {
           setFinalData(data)
+          queryClient.setQueryData(['ai-analysis'], data)
           setTimeout(() => setAppState('results'), 1500) // Brief pause to show completion checkmark
         } else if (type === 'error') {
           setErrorMsg(message)
@@ -116,6 +129,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+        <ChatBot analysisData={finalData} />
       </div>
     )
   }

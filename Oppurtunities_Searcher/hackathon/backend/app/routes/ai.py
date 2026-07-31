@@ -8,6 +8,7 @@ from app.services.ai.profile_agent import generate_profile
 from app.services.ai.matching_agent import match_opportunity
 from app.services.ai.roadmap_agent import generate_roadmap
 from app.services.ai.orchestrator import run_discovery_pipeline
+from app.services.ai.featherless_client import featherless_chat
 from fastapi.responses import StreamingResponse
 
 router = APIRouter(prefix="/ai", tags=["AI Core"])
@@ -64,6 +65,14 @@ class RoadmapRequest(BaseModel):
 class DiscoverRequest(BaseModel):
     user_input: str = Field(..., max_length=2000)
 
+class ChatMessage(BaseModel):
+    role: str  # "user" or "assistant"
+    content: str
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., max_items=20)
+    context: dict = Field(default_factory=dict)  # profile + top opp titles
+
 @router.post("/discover")
 async def discover_opportunities(req: DiscoverRequest, user: dict = Depends(verify_token)):
     try:
@@ -99,5 +108,36 @@ async def create_roadmap(req: RoadmapRequest, user: dict = Depends(verify_token)
     try:
         result = generate_roadmap(req.user_profile, req.opportunity)
         return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/chat")
+async def chat_with_ai(req: ChatRequest, user: dict = Depends(verify_token)):
+    try:
+        profile_summary = req.context.get("profile_summary", "a student")
+        top_opps = req.context.get("top_opportunities", [])
+        opp_names = ", ".join([o.get("title", "") for o in top_opps[:5]])
+
+        system_prompt = f"""You are a focused career advisor for VNR VJIET engineering students.
+The user has just completed an AI opportunity discovery session.
+
+User Profile Summary: {profile_summary}
+Top Matched Opportunities: {opp_names if opp_names else 'Not specified'}
+
+You MUST ONLY answer questions related to these discovered opportunities, the application process, required skills, deadlines, or career strategy for these specific opportunities.
+If the user asks something unrelated to their opportunities or career, politely redirect them back to discussing their matches.
+Keep responses concise (under 150 words) and actionable."""
+
+        # Build conversation history
+        history_text = ""
+        for msg in req.messages[:-1]:  # all but the last (that's the current question)
+            prefix = "Student" if msg.role == "user" else "Advisor"
+            history_text += f"{prefix}: {msg.content}\n"
+
+        current_question = req.messages[-1].content if req.messages else ""
+        user_prompt = f"{history_text}Student: {current_question}"
+
+        reply = featherless_chat(system_prompt, user_prompt)
+        return {"reply": reply}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -7,6 +7,8 @@ import time
 from app.services.discovery.discovery_service import DiscoveryService
 from app.services.ai.unified_agent import generate_unified_analysis
 from app.services.ai.insights_agent import generate_insights
+from app.services.ai.risk_reward_agent import generate_risk_reward_analysis
+from app.services.ai.fallback_guidance_agent import generate_fallback_guidance
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("AI_Orchestrator")
@@ -73,7 +75,7 @@ async def run_discovery_pipeline(user_input: str):
             return score
             
         raw_opportunities.sort(key=heuristic_score, reverse=True)
-        top_raw_opportunities = raw_opportunities[:15]
+        top_raw_opportunities = raw_opportunities[:25]
         
         yield make_event("progress", "AI evaluating opportunities")
         unified_output = await generate_unified_analysis(user_input, top_raw_opportunities)
@@ -91,15 +93,29 @@ async def run_discovery_pipeline(user_input: str):
                 combined_matches.append(combined)
             
         combined_matches.sort(key=lambda x: x.get("hybrid_score", 0), reverse=True)
-        top_matches = combined_matches[:3]
+        top_matches = combined_matches[:8]
         
         yield make_event("progress", "Generating personalized insights")
         insights = await generate_insights(profile, top_matches)
         logger.info("Insights Agent completed")
         
+        yield make_event("progress", "Scoring risk & reward...")
+        risk_reward_results = await generate_risk_reward_analysis(user_input, top_matches)
+        
+        yield make_event("progress", "Generating fallback plans...")
+        fallback_results = await generate_fallback_guidance(user_input, top_matches)
+        
+        # Merge results back into top_matches
+        for opp in top_matches:
+            opp_id = opp.get("id")
+            if opp_id in risk_reward_results:
+                opp.update(risk_reward_results[opp_id])
+            if opp_id in fallback_results:
+                opp["fallback_guidance"] = fallback_results[opp_id]
+        
         final_data = {
             "profile": profile,
-            "matches": combined_matches,
+            "matches": top_matches,
             "insights": insights
         }
         

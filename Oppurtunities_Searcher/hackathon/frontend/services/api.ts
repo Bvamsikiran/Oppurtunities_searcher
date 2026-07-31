@@ -13,6 +13,8 @@ export interface MatchingOutput {
   category: string;
   deadline: string;
   priority: 'High' | 'Medium' | 'Low';
+  provider?: string;
+  type?: string;
   
   // AI generated fields
   match_score: number;
@@ -26,6 +28,24 @@ export interface MatchingOutput {
   time_estimate: string;
   action_items: string[];
   hybrid_score: number;
+  
+  // Risk-Reward and Fallback fields
+  risk_reward_score?: number;
+  effort_level?: 'low' | 'medium' | 'high';
+  reward_types?: string[];
+  stipend_amount?: string;
+  why_low_risk?: string;
+  why_high_reward?: string;
+  fallback_guidance?: {
+    key_takeaway: string;
+    worst_case_learning: string;
+    ten_minute_plan: string[];
+  };
+  endorsements?: {
+    author: string;
+    comment: string;
+    verified_badge: boolean;
+  }[];
 }
 
 export interface AnalysisResponse {
@@ -38,6 +58,7 @@ export interface RoadmapStep {
   task: string;
   priority: string;
   estimated_time: string;
+  details?: string;
 }
 
 export interface RoadmapResponse {
@@ -123,4 +144,25 @@ export async function fetchAiRoadmap(userProfile: any, opportunity: any): Promis
   }
   
   return res.json();
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export async function chatWithAI(
+  messages: ChatMessage[],
+  context: { profile_summary?: string; top_opportunities?: any[] }
+): Promise<string> {
+  const authHeader = await getAuthHeader();
+  const res = await fetch(`${API_BASE}/ai/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader },
+    body: JSON.stringify({ messages, context }),
+    credentials: 'omit'
+  });
+  if (!res.ok) throw new Error(`Chat failed: ${res.statusText}`);
+  const data = await res.json();
+  return data.reply;
 }

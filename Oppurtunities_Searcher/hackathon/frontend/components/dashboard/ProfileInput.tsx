@@ -28,6 +28,14 @@ export function ProfileInput({ onSubmit, initialData = '' }: ProfileInputProps) 
         placeholder="E.g. I am a junior computer science student at Stanford looking for a summer 2027 software engineering internship. I know React, Python, and Go..."
         value={data}
         onChange={(e) => setData(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            if (data.trim()) {
+              onSubmit(data)
+            }
+          }
+        }}
       />
       
       <div className="flex justify-end">
