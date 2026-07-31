@@ -9,6 +9,7 @@ from app.services.discovery.providers import (
     RSSProvider,
     RemoteJSONProvider
 )
+from app.services.discovery.govt_schemes_provider import GovtSchemesProvider
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,8 @@ class DiscoveryService:
         self.priority_1 = [
             DevpostProvider(),
             RSSProvider("https://devpost.com/hackathons.rss"),
-            RemoteJSONProvider("https://raw.githubusercontent.com/Ouckah/Summer2025-Internships/main/README.md")
+            RemoteJSONProvider("https://raw.githubusercontent.com/Ouckah/Summer2025-Internships/main/README.md"),
+            GovtSchemesProvider()
         ]
         
         # Setup Priority 2
@@ -42,10 +44,10 @@ class DiscoveryService:
                 if isinstance(res, list):
                     all_opportunities.extend(res)
 
-        # Priority 1
         yield "Searching Devpost..."
         yield "Searching RSS feeds..."
         yield "Searching Remote JSON..."
+        yield "Searching Govt schemes..."
         await run_providers(self.priority_1)
         
         # Priority 2
